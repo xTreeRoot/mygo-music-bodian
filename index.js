@@ -237,6 +237,9 @@ async function request(path, { query, method = "GET", body, headers: extra, dead
   if (!envelope || typeof envelope !== "object") throw new Error(t("Bodian Music returned invalid data"));
   const code = Number(envelope.code);
   if (code !== 200) {
+    if (path === "service/mv/info" && code === 20048) {
+      throw fail("unavailable", t("This song has no playable MV"));
+    }
     if (SIGNED_OUT.includes(code)) {
       // Only deactivate the session this request used. Retain its credential,
       // and leave newer accounts or an explicit login candidate untouched.
@@ -1938,4 +1941,32 @@ export async function stream({ id, quality = "high" }) {
     quality: best.level,
     headers: { "User-Agent": UA },
   };
+}
+
+// Keep the original signed path/query. HTTPS on bd-bj was verified against
+// the MV API; never forward credentials or a URL outside its media domain.
+function mvURL(value) {
+  if (typeof value !== "string" || /[\u0000-\u0020\u007f]/.test(value)) return "";
+  if (!/^https?:\/\/[a-z0-9.-]+\.kuwo\.cn\//i.test(value)) return "";
+  try {
+    const url = new URL(value);
+    if (url.username || url.password || url.port || !url.hostname.endsWith(".kuwo.cn") || !/\.mp4$/i.test(url.pathname)) return "";
+    if (url.protocol === "https:") return value;
+    if (url.protocol === "http:" && url.hostname === "bd-bj.kuwo.cn") return value.replace(/^http:/i, "https:");
+  } catch { /* A malformed API address is unavailable. */ }
+  return "";
+}
+
+// The host keeps stream() as the audio and uses video() only for muted MV
+// pictures. Resolve every call afresh because these CDN addresses expire.
+export async function video({ id, quality = "high" }) {
+  const raw = digits(id);
+  const data = await get("service/mv/info", { musicId: raw, wifi: 1, noWifi: 1, uid: -1, token: "" });
+  const mv = data?.mv;
+  if (!mv || String(mv.mid) !== raw) throw fail("unavailable", t("This song has no playable MV"));
+  const low = mvURL(mv.lowUrl);
+  const high = mvURL(mv.highUrl);
+  const url = quality === "standard" ? low || high : high || low;
+  if (!url) throw fail("unavailable", t("This song has no playable MV"));
+  return { url, type: "mp4", headers: { "User-Agent": UA } };
 }

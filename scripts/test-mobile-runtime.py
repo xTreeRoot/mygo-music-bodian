@@ -72,6 +72,7 @@ class Runtime:
   elif path=='ucenter/users/login':data={'id':'12345','token':'fixture-token','userInfo':{'id':'12345','nickname':'测试账号'}}
   elif path=='ucenter/users/pub/12345':data={'userInfo':{'id':'12345','nickname':'测试账号'}}
   elif path=='play/music/v2/audioUrl':data={'audioUrl':'https://bd-er.kuwo.cn/fixture.mp3','audioHttpsUrl':'https://bd-er.kuwo.cn/fixture.mp3','format':'mp3','bitrate':128,'size':'1Mb'}
+  elif path=='service/mv/info':data={'mv':{'mid':1,'highUrl':'http://bd-bj.kuwo.cn/fixture.mp4?key=%2F'}}
   elif path=='/mobi.s':data={'content':base64.b64encode(lyric.encode()).decode()}
   else:raise ValueError('Unexpected API '+path)
   data={'code':200,'data':data}
@@ -110,6 +111,7 @@ for platform in ['ios','android']:
   assert one['tracks'][0]['duration']==123000 and one['more']
   result=r.call('lyrics',{'id':'1'});assert result['lrc']==lyric
   audio=r.call('stream',{'id':'1','quality':'standard'});assert audio['type']=='mp3' and audio['url'].endswith('fixture.mp3')
+  movie=r.call('video',{'id':'1'});assert movie['type']=='mp4' and movie['url']=='https://bd-bj.kuwo.cn/fixture.mp4?key=%2F'
   profile=r.call('signIn');assert profile['id']=='12345' and any(p.get('qr') for p in r.prompts)
   device=r.storage['devid']
   count=len(r.requests);r.call('signOut');assert r.call('account') is None and len(r.requests)==count

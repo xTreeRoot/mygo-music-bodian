@@ -8,4 +8,5 @@ runtime_tmp=$(mktemp -d "${TMPDIR:-/tmp}/bodian-moejs.XXXXXX")
 trap 'rm -rf "$runtime_tmp"' EXIT HUP INT TERM
 cp "$MOEJS_HOST_DIR/go.mod" "$MOEJS_HOST_DIR/go.sum" "$runtime_tmp/"
 cd "$runtime_tmp"
+go mod edit -dropreplace=github.com/egoist/mygo/mbvideo
 GOFLAGS=-mod=readonly go run "$plugin_root/scripts/runtime/main.go" "$plugin_root/index.js" "$plugin_root/scripts/runtime/fixture.js"

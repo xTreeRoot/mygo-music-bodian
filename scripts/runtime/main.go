@@ -33,7 +33,7 @@ func main() {
 	mod, e := moejs.Compile("plugin.js", string(b))
 	must(e)
 	must(loop.Run(func(rt *moejs.Runtime) error { return rt.Load(mod) }))
-	for _, tc := range []struct{ name, args string }{{"search", `{"query":"fixture","kind":"tracks"}`}, {"search", `{"query":"fixture","kind":"tracks","offset":30}`}, {"lyrics", `{"id":"1"}`}, {"stream", `{"id":"1","quality":"standard"}`}, {"signIn", `{}`}, {"signOut", `{}`}, {"account", `{}`}, {"signIn", `{}`}} {
+	for _, tc := range []struct{ name, args string }{{"search", `{"query":"fixture","kind":"tracks"}`}, {"search", `{"query":"fixture","kind":"tracks","offset":30}`}, {"lyrics", `{"id":"1"}`}, {"stream", `{"id":"1","quality":"standard"}`}, {"video", `{"id":"1"}`}, {"signIn", `{}`}, {"signOut", `{}`}, {"account", `{}`}, {"signIn", `{}`}} {
 		var args map[string]any
 		must(json.Unmarshal([]byte(tc.args), &args))
 		var p moejs.Value
@@ -58,7 +58,7 @@ func main() {
 			v = p
 		}
 		must(rt.SetGlobal("actual", v))
-		checks := map[string]string{"search": `if(actual.tracks[0].duration!==123000||!actual.tracks[0].id.match(/^[0-9]+$/))throw Error('search');`, "lyrics": `if(actual.lrc!=='[00:01.00]中文歌词🎵')throw Error('lyrics');`, "stream": `if(actual.type!=='mp3'||!actual.url.endsWith('fixture.mp3'))throw Error('stream');`, "signIn": `if(actual.id!=='12345')throw Error('account id');`, "account": `if(actual!==null)throw Error('logout');`, "signOut": `if(!saved.get('session')||saved.get('session.active')!==false)throw Error('retained state');`}
+		checks := map[string]string{"search": `if(actual.tracks[0].duration!==123000||!actual.tracks[0].id.match(/^[0-9]+$/))throw Error('search');`, "lyrics": `if(actual.lrc!=='[00:01.00]中文歌词🎵')throw Error('lyrics');`, "stream": `if(actual.type!=='mp3'||!actual.url.endsWith('fixture.mp3'))throw Error('stream');`, "video": `if(actual.type!=='mp4'||actual.url!=='https://bd-bj.kuwo.cn/fixture.mp4?key=%2F')throw Error('video');`, "signIn": `if(actual.id!=='12345')throw Error('account id');`, "account": `if(actual!==null)throw Error('logout');`, "signOut": `if(!saved.get('session')||saved.get('session.active')!==false)throw Error('retained state');`}
 		check, e := moejs.CompileScript("assert.js", checks[tc.name])
 		must(e)
 		_, e = rt.RunScript(check)
